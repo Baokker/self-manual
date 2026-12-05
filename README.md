@@ -100,4 +100,6 @@ AI 会发现说明书还是空的，让你选：
 template/   用户下载的空白说明书
 example/    虚构人物「林夏」的示例说明书
 chat/       聊天版提示词；从其他 AI 导出心事记录的方法
+docs/       GitHub Pages 说明页和图文教程
+scripts/    build_site.py：从 template/ 生成下载包，从 chat/prompt.md 生成聊天版页面
 ```
