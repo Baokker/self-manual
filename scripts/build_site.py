@@ -1,7 +1,7 @@
 """Build generated parts of the GitHub Pages site in docs/.
 
 - docs/download/self-manual.zip: the blank template, ready to download
-- docs/chat.html: the chat-version prompt, taken from chat/prompt.md
+- docs/chat.html: the chat-version prompts, taken from chat/prompt.md
 
 Run from anywhere: python3 scripts/build_site.py
 """
@@ -31,12 +31,12 @@ def build_zip() -> None:
     print(f"wrote {ZIP_PATH.relative_to(ROOT)}")
 
 
-def extract_prompt(markdown: str) -> str:
-    """Return the first fenced code block in the markdown."""
-    match = re.search(r"```\n(.*?)```", markdown, re.S)
-    if match is None:
-        raise ValueError("no fenced code block found in chat/prompt.md")
-    return match.group(1).strip()
+def extract_prompts(markdown: str) -> list[str]:
+    """Return all fenced code blocks in the markdown, in order."""
+    blocks = [m.strip() for m in re.findall(r"```\n(.*?)```", markdown, re.S)]
+    if len(blocks) < 2:
+        raise ValueError("chat/prompt.md needs the main prompt and the story prompt")
+    return blocks
 
 
 CHAT_PAGE = """<!DOCTYPE html>
@@ -66,11 +66,17 @@ CHAT_PAGE = """<!DOCTYPE html>
   <section>
     <h2>怎么用</h2>
     <p>1. 点「复制」，把整段发给聊天 AI。<br>
-    2. 打开语音输入，一个一个回答它的问题，大约十五分钟。<br>
-    3. 最后它会给你一份 <code>me.md</code>。复制下来，存进备忘录或文件里。<br>
-    4. 以后和任何 AI 聊天前，先把这份 <code>me.md</code> 发给它。</p>
+    2. 打开语音输入，回答它两个简单的问题，再跟它聊一件你最近放不下的事，大约十五分钟。<br>
+    3. 最后它会给你一份「第一印象」版的 <code>me.md</code>。复制下来，存进备忘录或文件里。<br>
+    4. 以后有事要聊，先把这份 <code>me.md</code> 发给 AI，再说眼前的事。</p>
     <div class="copy long"><span>{prompt}</span><button type="button">复制</button></div>
-    <p class="note">聊天版只能生成一份一次性的说明书，不会自己更新。想让它跟着你一起长，以后换成电脑客户端加文件夹的方式，把这份 <code>me.md</code> 放进文件夹里接着用。<a href="doubao.html">看上手教程</a></p>
+    <p class="note">十五分钟只能得到第一印象：它知道你最近的事，还不了解你的过去。这很正常，说明书是用出来的。</p>
+  </section>
+  <section>
+    <h2>想让它更懂你：讲一段以前的事</h2>
+    <p>哪天有空、想说话的时候，把 <code>me.md</code> 发给 AI，再发下面这段，然后用语音讲十几分钟。不用讲完整个人生，一次一段，讲多少算多少。</p>
+    <div class="copy long"><span>{story}</span><button type="button">复制</button></div>
+    <p class="note">聊天版不会自己更新，每次要你自己复制保存。想让说明书自己长，换成电脑客户端加文件夹的方式，把这份 <code>me.md</code> 放进去接着用。<a href="doubao.html">看上手教程</a></p>
   </section>
 </main>
 <footer><div class="wrap"><a href="index.html">← 回到首页</a></div></footer>
@@ -92,8 +98,8 @@ document.querySelectorAll('.copy button').forEach(function (btn) {
 
 def build_chat_page() -> None:
     """Render docs/chat.html from the prompt in chat/prompt.md."""
-    prompt = extract_prompt((ROOT / "chat" / "prompt.md").read_text(encoding="utf-8"))
-    page = CHAT_PAGE.replace("{prompt}", html.escape(prompt))
+    prompt, story = extract_prompts((ROOT / "chat" / "prompt.md").read_text(encoding="utf-8"))[:2]
+    page = CHAT_PAGE.replace("{prompt}", html.escape(prompt)).replace("{story}", html.escape(story))
     out = DOCS_DIR / "chat.html"
     out.write_text(page, encoding="utf-8")
     print(f"wrote {out.relative_to(ROOT)}")
